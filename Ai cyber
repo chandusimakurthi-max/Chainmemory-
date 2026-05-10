@@ -1,0 +1,14 @@
+import openai
+from cai_framework import SecurityAgent # De facto 2026 framework
+
+# Initialize a defensive agent
+agent = SecurityAgent(role="Log Analyzer", model="gpt-5.5-cyber")
+
+def analyze_logs(log_data):
+    prompt = f"Analyze these logs for signs of SQL injection or lateral movement: {log_data}"
+    analysis = agent.query(prompt)
+    return analysis
+
+# Example log entry
+logs = "192.168.1.10 - - [10/May/2026:17:05] 'GET /admin' 403"
+print(analyze_logs(logs))
