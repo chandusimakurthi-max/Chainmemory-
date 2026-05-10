@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI MediCare Pro - Advanced Medical AI Consultation Platform</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0066ff;
+            --secondary: #00d9ff;
+            --accent: #ff0066;
+            --dark-bg: #0a0e27;
+            --card-bg: #1a1f3a;
+            --text-light: #e0e6ff;
+            --text-dim: #8890b8;
+            --success: #00e65c;
+            --warning: #ffb700;
+            --danger: #ff3366;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--dark-bg) 0%, #0d1629 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #canvas-3d {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.15;
+        }
+
+        /* Auth Container */
+        .auth-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--dark-bg) 0%, #0d1629 100%);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .auth-container.hidden {
+            display: none;
+        }
+
+        .auth-box {
+            background: rgba(26, 31, 58, 0.95);
+            border: 1px solid rgba(0, 217, 255, 0.3);
+            border-radius: 20px;
+            padding: 50px;
+            max-width: 450px;
+            width: 90%;
+            backdrop-filter: blur(10px);
+            animation: slideUp 0.6s ease-out;
+            box-shadow: 0 20px 60px rgba(0, 102, 255, 0.2);
+        }
+
+        .auth-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .auth-logo-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            box-shadow: 0 10px 30px rgba(0, 102, 255, 0.3);
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.2);
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+        }
+
+        .auth-tab.active {
+            color: var(--secondary);
+            border-bottom-color: var(--secondary);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(10, 14, 39, 0.8);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 8px;
+            color: var(--text-light);
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 102, 255, 0.2);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 13px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 102, 255, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Main Container */
+        .main-container {
+            position: relative;
+            z-index: 2;
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 20px;
+            display: none;
+        }
+
+        .main-container.show {
+            display: block;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: rgba(26, 31, 58, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 15px;
+            margin-bottom: 30px;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 10px 30px rgba(0, 102, 255, 0.2);
+        }
+
+        .user-section {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .user-badge {
+            text-align: right;
+        }
+
+        .user-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .user-role {
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        .logout-btn {
+            padding: 10px 20px;
+            background: rgba(255, 51, 102, 0.2);
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            color: var(--accent);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Main Layout */
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 25px;
+        }
+
+        .sidebar {
+            background: rgba(26, 31, 58, 0.5);
+            border: 1px solid rgba(0, 217, 255, 0.15);
+            border-radius: 15px;
+            padding: 25px;
+            height: fit-content;
+            backdrop-filter: blur(10px);
+            animation: slideRight 0.8s ease-out 0.2s both;
+            position: sticky;
+            top: 20px;
+        }
+
+        .sidebar-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--secondary);
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
+
+        .menu-item {
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+            color: var(--text-dim);
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .menu-item:hover {
+            background: rgba(0, 217, 255, 0.1);
+            border-left-color: var(--secondary);
+            color: var(--secondary);
+        }
+
+        .menu-item.active {
+            background: rgba(0, 102, 255, 0.2);
+            border-left-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .content-area {
+            animation: slideLeft 0.8s ease-out 0.2s both;
+        }
+
+        .panel {
+            background: rgba(26, 31, 58, 0.5);
+            border: 1px solid rgba(0, 217, 255, 0.15);
+            border-radius: 15px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        .panel-title {
+            font-size: 28px;
+            margin-bottom: 25px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+        }
+
+        /* Consulting Mode Selector */
+        .consulting-modes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .mode-card {
+            background: rgba(26, 31, 58, 0.8);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mode-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 102, 255, 0.2);
+        }
+
+        .mode-card.active {
+            background: rgba(0, 102, 255, 0.15);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(0, 102, 255, 0.3);
+        }
+
+        .mode-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .mode-title {
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 8px;
+        }
+
+        .mode-description {
+            font-size: 12px;
+            color: var(--text-dim);
+            line-height: 1.4;
+        }
+
+        /* Chat Interface */
+        .chat-interface {
+            display: flex;
+            flex-direction: column;
+            height: 700px;
+            background: rgba(26, 31, 58, 0.8);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 102, 255, 0.1);
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(0, 102, 255, 0.1), rgba(0, 217, 255, 0.05));
+            border-bottom: 1px solid rgba(0, 217, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header-info {
+            flex: 1;
+        }
+
+        .chat-header-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--secondary);
+        }
+
+        .chat-header-subtitle {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        .chat-status {
+            background: rgba(0, 230, 92, 0.2);
+            border: 1px solid var(--success);
+            color: var(--success);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: rgba(10, 14, 39, 0.3);
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .message.doctor .message-avatar {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+
+        .message.disease .message-avatar {
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+        }
+
+        .message.user .message-avatar {
+            background: rgba(255, 51, 102, 0.2);
+            border: 1px solid var(--accent);
+        }
+
+        .message-content {
+            max-width: 65%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+
+        .message.doctor .message-content {
+            background: rgba(0, 102, 255, 0.15);
+            border: 1px solid rgba(0, 102, 255, 0.3);
+        }
+
+        .message.disease .message-content {
+            background: rgba(255, 107, 107, 0.15);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            color: var(--text-light);
+        }
+
+        .message.user .message-content {
+            background: rgba(255, 51, 102, 0.15);
+            border: 1px solid rgba(255, 51, 102, 0.3);
+        }
+
+        .message.system .message-content {
+            background: rgba(255, 183, 0, 0.1);
+            border: 1px solid rgba(255, 183, 0, 0.3);
+            color: var(--warning);
+            text-align: center;
+            max-width: 100%;
+            font-size: 13px;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+            background: rgba(0, 102, 255, 0.15);
+            border-radius: 12px;
+            width: fit-content;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--secondary);
+            animation: bounce 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            background: rgba(10, 14, 39, 0.8);
+            border-top: 1px solid rgba(0, 217, 255, 0.2);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .chat-input-main {
+            display: flex;
+            flex: 1;
+            min-width: 300px;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            background: rgba(26, 31, 58, 0.8);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 8px;
+            color: var(--text-light);
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 102, 255, 0.2);
+        }
+
+        .send-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 102, 255, 0.3);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .quick-btn {
+            padding: 8px 12px;
+            background: rgba(0, 102, 255, 0.15);
+            border: 1px solid rgba(0, 102, 255, 0.3);
+            border-radius: 6px;
+            color: var(--secondary);
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .quick-btn:hover {
+            background: rgba(0, 102, 255, 0.25);
+            border-color: var(--primary);
+        }
+
+        /* Patient Form */
+        .patient-form {
+            background: rgba(26, 31, 58, 0.8);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(10, 14, 39, 0.8);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 8px;
+            color: var(--text-light);
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 100px;
+            transition: all 0.3s ease;
+        }
+
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 102, 255, 0.2);
+        }
+
+        /* Info Box */
+        .info-box {
+            background: rgba(0, 102, 255, 0.15);
+            border: 1px solid rgba(0, 102, 255, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--text-light);
+        }
+
+        .info-box.warning {
+            background: rgba(255, 183, 0, 0.1);
+            border-color: rgba(255, 183, 0, 0.3);
+        }
+
+        /* Disease Info Box */
+        .disease-info {
+            background: rgba(26, 31, 58, 0.8);
+            border-left: 4px solid var(--secondary);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .disease-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 12px;
+        }
+
+        .disease-section {
+            margin-bottom: 15px;
+        }
+
+        .disease-section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .disease-content {
+            font-size: 13px;
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        .disease-list {
+            list-style: none;
+            margin-left: 0;
+        }
+
+        .disease-list li {
+            padding: 6px 0;
+            padding-left: 20px;
+            position: relative;
+            font-size: 13px;
+            color: var(--text-light);
+        }
+
+        .disease-list li:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: var(--secondary);
+            font-weight: bold;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(26, 31, 58, 0.8);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+
+        .error-message {
+            background: rgba(255, 51, 102, 0.15);
+            border: 1px solid rgba(255, 51, 102, 0.3);
+            color: var(--danger);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        /* Animations */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideRight {
+            from { opacity: 0; transform: translateX(-40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes slideLeft {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .messages-area {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 217, 255, 0.2) rgba(0, 217, 255, 0.05);
+        }
+
+        .messages-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages-area::-webkit-scrollbar-track {
+            background: rgba(0, 217, 255, 0.05);
+        }
+
+        .messages-area::-webkit-scrollbar-thumb {
+            background: rgba(0, 217, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .sidebar {
+                position: relative;
+                top: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .chat-interface {
+                height: 500px;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .chat-input-main {
+                flex-direction: column;
+                min-width: unset;
+            }
+
+            .consulting-modes {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas-3d"></canvas>
+
+    <!-- Authentication Container -->
+    <div class="auth-container" id="authContainer">
+        <div class="auth-box">
+            <div class="auth-logo">
+                <div class="auth-logo-icon">⚕️</div>
+                <span>AI MediCare Pro</span>
+            </div>
+
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+                <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+            </div>
+
+            <!-- Login Form -->
+            <form class="auth-form active" id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-input" id="loginEmail" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" id="loginPassword" placeholder="Your password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" id="loginBtn">Login</button>
+                <div id="loginError" class="error-message" style="display: none; margin-top: 15px;"></div>
+            </form>
+
+            <!-- Register Form -->
+            <form class="auth-form" id="registerForm" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" class="form-input" id="registerName" placeholder="Dr. Your Name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-input" id="registerEmail" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Specialization</label>
+                    <select class="form-select" id="specialization" required>
+                        <option value="">Select Specialization</option>
+                        <option value="General Medicine">General Medicine</option>
+                        <option value="Cardiology">Cardiology</option>
+                        <option value="Neurology">Neurology</option>
+                        <option value="Pediatrics">Pediatrics</option>
+                        <option value="Dermatology">Dermatology</option>
+                        <option value="Oncology">Oncology</option>
+                        <option value="Psychiatry">Psychiatry</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">License Number</label>
+                    <input type="text" class="form-input" id="licenseNumber" placeholder="Medical License #" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" id="registerPassword" placeholder="Create password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" id="registerBtn">Register</button>
+                <div id="registerError" class="error-message" style="display: none; margin-top: 15px;"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div class="main-container" id="mainContainer">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">⚕️</div>
+                <span>AI MediCare Pro</span>
+            </div>
+            <div class="user-section">
+                <div class="user-badge">
+                    <div class="user-name" id="displayName">Dr. User</div>
+                    <div class="user-role" id="displayRole">Specialization</div>
+                </div>
+                <button class="logout-btn" onclick="handleLogout()">Logout</button>
+            </div>
+        </div>
+
+        <!-- Dashboard Layout -->
+        <div class="dashboard-layout">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <div class="sidebar-title">🔬 Consultation Modes</div>
+                <div class="menu-item active" onclick="switchPanel('consultation', event)">💬 Patient Consultation</div>
+                <div class="menu-item" onclick="switchPanel('disease', event)">🦠 Disease Learning</div>
+                <div class="menu-item" onclick="switchPanel('symptoms', event)">🩺 Symptom Checker</div>
+                <div class="menu-item" onclick="switchPanel('emergency', event)">🚨 Emergency Guide</div>
+                <div class="menu-item" onclick="switchPanel('nutrition', event)">🥗 Nutrition Advice</div>
+                <div class="menu-item" onclick="switchPanel('history', event)">📜 History</div>
+                <div class="menu-item" onclick="switchPanel('analytics', event)">📊 Analytics</div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Patient Consultation Panel -->
+                <div class="panel active" id="consultation">
+                    <div class="panel-title">💬 Patient Consultation</div>
+                    <div class="info-box">
+                        Consult with AI Doctor for real-time patient diagnosis, treatment recommendations, and prescription generation.
+                    </div>
+
+                    <div class="patient-form">
+                        <h3 style="color: var(--secondary); margin-bottom: 20px;">👤 Patient Information</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Patient Name</label>
+                                <input type="text" class="form-input" id="patientName" placeholder="Full name">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Age</label>
+                                <input type="number" class="form-input" id="patientAge" placeholder="Age" min="1" max="150">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Gender</label>
+                                <select class="form-select" id="patientGender">
+                                    <option value="">Select Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Contact Number</label>
+                                <input type="tel" class="form-input" id="patientPhone" placeholder="Phone number">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Medical History & Allergies</label>
+                            <textarea class="form-textarea" id="medicalHistory" placeholder="Previous conditions, allergies, medications..."></textarea>
+                        </div>
+                        <button class="btn btn-primary" onclick="initPatientConsultation()">Start Consultation</button>
+                    </div>
+
+                    <div id="consultationChat" style="display: none;">
+                        <div class="chat-interface">
+                            <div class="chat-header">
+                                <div class="chat-header-info">
+                                    <div class="chat-header-title">🤖 AI Doctor - Patient Consultation</div>
+                                    <div class="chat-header-subtitle" id="patientNameDisplay"></div>
+                                </div>
+                                <div class="chat-status">Active</div>
+                            </div>
+                            <div class="messages-area" id="consultationMessages">
+                                <div class="message system">
+                                    <div class="message-content">Patient consultation started. Please describe the patient's symptoms.</div>
+                                </div>
+                            </div>
+                            <div class="chat-input-area">
+                                <div class="chat-input-main">
+                                    <input type="text" class="chat-input" id="consultationInput" placeholder="Describe symptoms, medical history, or ask questions..." onkeypress="handleConsultationKeyPress(event)">
+                                    <button class="send-btn" onclick="sendConsultationMessage()">Send</button>
+                                </div>
+                                <div class="quick-actions">
+                                    <button class="quick-btn" onclick="quickConsultationAction('Fever and cough')">Fever & Cough</button>
+                                    <button class="quick-btn" onclick="quickConsultationAction('Abdominal pain')">Abdominal Pain</button>
+                                    <button class="quick-btn" onclick="quickConsultationAction('Headache')">Headache</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Disease Learning Panel -->
+                <div class="panel" id="disease">
+                    <div class="panel-title">🦠 Disease Learning & AI Discussion</div>
+                    <div class="info-box">
+                        Learn about diseases, ask the AI Doctor about symptoms, causes, treatments, and complications.
+                    </div>
+
+                    <div class="chat-interface">
+                        <div class="chat-header">
+                            <div class="chat-header-info">
+                                <div class="chat-header-title">🤖 AI Doctor - Disease Discussion</div>
+                                <div class="chat-header-subtitle">Ask about any disease, condition, or health topic</div>
+                            </div>
+                            <div class="chat-status">Ready</div>
+                        </div>
+                        <div class="messages-area" id="diseaseMessages">
+                            <div class="message system">
+                                <div class="message-content">Welcome to Disease Discussion. Ask about any disease, symptoms, causes, or treatments. I'm here to provide comprehensive medical education.</div>
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <div class="chat-input-main">
+                                <input type="text" class="chat-input" id="diseaseInput" placeholder="Ask about diseases, symptoms, treatments, etc..." onkeypress="handleDiseaseKeyPress(event)">
+                                <button class="send-btn" onclick="sendDiseaseMessage()">Send</button>
+                            </div>
+                            <div class="quick-actions">
+                                <button class="quick-btn" onclick="quickDiseaseAction('Diabetes')">Diabetes</button>
+                                <button class="quick-btn" onclick="quickDiseaseAction('Hypertension')">Hypertension</button>
+                                <button class="quick-btn" onclick="quickDiseaseAction('COVID-19')">COVID-19</button>
+                                <button class="quick-btn" onclick="quickDiseaseAction('Asthma')">Asthma</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Symptom Checker Panel -->
+                <div class="panel" id="symptoms">
+                    <div class="panel-title">🩺 Symptom Checker</div>
+                    <div class="info-box">
+                        Describe your symptoms and let the AI analyze possible conditions. This is for informational purposes only.
+                    </div>
+
+                    <div class="chat-interface">
+                        <div class="chat-header">
+                            <div class="chat-header-info">
+                                <div class="chat-header-title">🤖 AI Symptom Analyzer</div>
+                                <div class="chat-header-subtitle">Describe your symptoms for possible diagnosis suggestions</div>
+                            </div>
+                            <div class="chat-status">Ready</div>
+                        </div>
+                        <div class="messages-area" id="symptomMessages">
+                            <div class="message system">
+                                <div class="message-content">Describe your symptoms in detail. Include onset, duration, severity, and any associated factors.</div>
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <div class="chat-input-main">
+                                <input type="text" class="chat-input" id="symptomInput" placeholder="Describe your symptoms..." onkeypress="handleSymptomKeyPress(event)">
+                                <button class="send-btn" onclick="sendSymptomMessage()">Send</button>
+                            </div>
+                            <div class="quick-actions">
+                                <button class="quick-btn" onclick="quickSymptomAction('High fever and body ache')">Fever & Pain</button>
+                                <button class="quick-btn" onclick="quickSymptomAction('Chest pain')">Chest Pain</button>
+                                <button class="quick-btn" onclick="quickSymptomAction('Difficulty breathing')">Breathing Issue</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emergency Guide Panel -->
+                <div class="panel" id="emergency">
+                    <div class="panel-title">🚨 Emergency Guide</div>
+                    <div class="info-box warning">
+                        ⚠️ For life-threatening emergencies, CALL 911 or your local emergency number immediately. This is for information only.
+                    </div>
+
+                    <div class="chat-interface">
+                        <div class="chat-header">
+                            <div class="chat-header-info">
+                                <div class="chat-header-title">🤖 AI Emergency Assistant</div>
+                                <div class="chat-header-subtitle">Get guidance for emergency situations</div>
+                            </div>
+                            <div class="chat-status">Ready</div>
+                        </div>
+                        <div class="messages-area" id="emergencyMessages">
+                            <div class="message system">
+                                <div class="message-content">Emergency situations require immediate professional help. Describe the emergency for basic guidance.</div>
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <div class="chat-input-main">
+                                <input type="text" class="chat-input" id="emergencyInput" placeholder="Describe emergency situation..." onkeypress="handleEmergencyKeyPress(event)">
+                                <button class="send-btn" onclick="sendEmergencyMessage()">Send</button>
+                            </div>
+                            <div class="quick-actions">
+                                <button class="quick-btn" onclick="quickEmergencyAction('Severe chest pain')">Chest Pain</button>
+                                <button class="quick-btn" onclick="quickEmergencyAction('Severe allergic reaction')">Allergic Reaction</button>
+                                <button class="quick-btn" onclick="quickEmergencyAction('Unconsciousness')">Unconscious</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nutrition Advice Panel -->
+                <div class="panel" id="nutrition">
+                    <div class="panel-title">🥗 Nutrition & Lifestyle Advice</div>
+                    <div class="info-box">
+                        Get personalized nutrition recommendations, diet plans, and lifestyle advice from the AI Doctor.
+                    </div>
+
+                    <div class="chat-interface">
+                        <div class="chat-header">
+                            <div class="chat-header-info">
+                                <div class="chat-header-title">🤖 AI Nutrition Advisor</div>
+                                <div class="chat-header-subtitle">Get diet and lifestyle recommendations</div>
+                            </div>
+                            <div class="chat-status">Ready</div>
+                        </div>
+                        <div class="messages-area" id="nutritionMessages">
+                            <div class="message system">
+                                <div class="message-content">Ask about nutrition, diet plans, healthy eating, and lifestyle changes.</div>
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <div class="chat-input-main">
+                                <input type="text" class="chat-input" id="nutritionInput" placeholder="Ask about nutrition and diet..." onkeypress="handleNutritionKeyPress(event)">
+                                <button class="send-btn" onclick="sendNutritionMessage()">Send</button>
+                            </div>
+                            <div class="quick-actions">
+                                <button class="quick-btn" onclick="quickNutritionAction('Diet for weight loss')">Weight Loss</button>
+                                <button class="quick-btn" onclick="quickNutritionAction('Diabetic diet')">Diabetic Diet</button>
+                                <button class="quick-btn" onclick="quickNutritionAction('High protein diet')">Protein Diet</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- History Panel -->
+                <div class="panel" id="history">
+                    <div class="panel-title">📜 Consultation History</div>
+                    <div id="historyContainer" style="color: var(--text-dim); text-align: center; padding: 40px;">
+                        No consultations yet. Start a consultation to see history.
+                    </div>
+                </div>
+
+                <!-- Analytics Panel -->
+                <div class="panel" id="analytics">
+                    <div class="panel-title">📊 Analytics & Usage</div>
+                    <div class="stats-grid" id="analyticsStats">
+                        <div class="stat-card">
+                            <div class="stat-number" id="totalChats">0</div>
+                            <div class="stat-label">Total Chats</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="totalMessages">0</div>
+                            <div class="stat-label">Total Messages</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="consultationCount">0</div>
+                            <div class="stat-label">Patient Consultations</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="diseaseTopics">0</div>
+                            <div class="stat-label">Disease Topics</div>
+                        </div>
+                    </div>
+                    <div style="color: var(--text-dim); text-align: center;">
+                        More analytics coming soon. Keep using the platform to build your usage history.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 3D Scene Setup
+        let scene, camera, renderer;
+
+        function initThreeJS() {
+            const canvas = document.getElementById('canvas-3d');
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setSize(width, height);
+            renderer.setClearColor(0x0a0e27, 0.1);
+
+            camera.position.z = 5;
+
+            const particleGeometry = new THREE.BufferGeometry();
+            const particleCount = 50;
+            const positions = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount * 3; i++) {
+                positions[i] = (Math.random() - 0.5) * 20;
+            }
+
+            particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+            const particleMaterial = new THREE.PointsMaterial({
+                color: 0x0066ff,
+                size: 0.1,
+                transparent: true,
+                opacity: 0.5
+            });
+
+            const particleSystem = new THREE.Points(particleGeometry, particleMaterial);
+            scene.add(particleSystem);
+
+            function animate() {
+                requestAnimationFrame(animate);
+                particleSystem.rotation.x += 0.0001;
+                particleSystem.rotation.y += 0.0002;
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+            window.addEventListener('resize', () => {
+                const newWidth = window.innerWidth;
+                const newHeight = window.innerHeight;
+                camera.aspect = newWidth / newHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(newWidth, newHeight);
+            });
+        }
+
+        // Global State
+        let currentUser = null;
+        let chatHistory = {
+            consultation: [],
+            disease: [],
+            symptoms: [],
+            emergency: [],
+            nutrition: []
+        };
+        let currentPatient = null;
+        const API_URL = 'http://localhost:5000/api';
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', () => {
+            initThreeJS();
+            checkAuthStatus();
+        });
+
+        // Auth Functions
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab === 'login' ? 'loginForm' : 'registerForm').classList.add('active');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const loginBtn = document.getElementById('loginBtn');
+
+            try {
+                loginBtn.disabled = true;
+                currentUser = {
+                    id: 'user-' + Date.now(),
+                    name: email.split('@')[0],
+                    email: email,
+                    specialization: 'General Medicine'
+                };
+                localStorage.setItem('user', JSON.stringify(currentUser));
+                showDashboard();
+            } finally {
+                loginBtn.disabled = false;
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('registerName').value;
+            const email = document.getElementById('registerEmail').value;
+            const specialization = document.getElementById('specialization').value;
+
+            currentUser = {
+                id: 'user-' + Date.now(),
+                name: name,
+                email: email,
+                specialization: specialization
+            };
+            localStorage.setItem('user', JSON.stringify(currentUser));
+            showDashboard();
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('user');
+            currentUser = null;
+            currentPatient = null;
+            document.getElementById('authContainer').classList.remove('hidden');
+            document.getElementById('mainContainer').classList.remove('show');
+        }
+
+        function checkAuthStatus() {
+            const user = localStorage.getItem('user');
+            if (user) {
+                currentUser = JSON.parse(user);
+                showDashboard();
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('mainContainer').classList.add('show');
+            updateUserDisplay();
+        }
+
+        function updateUserDisplay() {
+            document.getElementById('displayName').textContent = `Dr. ${currentUser.name}`;
+            document.getElementById('displayRole').textContent = currentUser.specialization;
+        }
+
+        // Panel Switching
+        function switchPanel(panelName, event) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            
+            document.getElementById(panelName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Patient Consultation
+        function initPatientConsultation() {
+            const name = document.getElementById('patientName').value;
+            const age = document.getElementById('patientAge').value;
+            const gender = document.getElementById('patientGender').value;
+
+            if (!name || !age || !gender) {
+                alert('Please fill all required patient fields');
+                return;
+            }
+
+            currentPatient = { name, age, gender };
+            document.querySelector('[id="consultation"] .patient-form').style.display = 'none';
+            document.getElementById('consultationChat').style.display = 'block';
+            document.getElementById('patientNameDisplay').textContent = `Patient: ${name} | ${age}y | ${gender}`;
+            document.getElementById('consultationMessages').innerHTML = '';
+            addMessage('system', `Patient ${name} registered. Please describe symptoms for diagnosis.`, 'consultation');
+        }
+
+        // Handle Key Presses
+        function handleConsultationKeyPress(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendConsultationMessage();
+            }
+        }
+
+        function handleDiseaseKeyPress(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendDiseaseMessage();
+            }
+        }
+
+        function handleSymptomKeyPress(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendSymptomMessage();
+            }
+        }
+
+        function handleEmergencyKeyPress(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendEmergencyMessage();
+            }
+        }
+
+        function handleNutritionKeyPress(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendNutritionMessage();
+            }
+        }
+
+        // Send Messages
+        function sendConsultationMessage() {
+            const input = document.getElementById('consultationInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage('user', message, 'consultation');
+            input.value = '';
+            showTyping('consultation');
+
+            setTimeout(() => {
+                removeTyping('consultation');
+                const response = generateConsultationResponse(message);
+                addMessage('doctor', response, 'consultation');
+            }, 1500);
+        }
+
+        function sendDiseaseMessage() {
+            const input = document.getElementById('diseaseInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage('user', message, 'disease');
+            input.value = '';
+            showTyping('disease');
+
+            setTimeout(() => {
+                removeTyping('disease');
+                const response = generateDiseaseResponse(message);
+                addMessage('disease', response, 'disease');
+            }, 2000);
+        }
+
+        function sendSymptomMessage() {
+            const input = document.getElementById('symptomInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage('user', message, 'symptoms');
+            input.value = '';
+            showTyping('symptoms');
+
+            setTimeout(() => {
+                removeTyping('symptoms');
+                const response = generateSymptomResponse(message);
+                addMessage('disease', response, 'symptoms');
+            }, 1800);
+        }
+
+        function sendEmergencyMessage() {
+            const input = document.getElementById('emergencyInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage('user', message, 'emergency');
+            input.value = '';
+            showTyping('emergency');
+
+            setTimeout(() => {
+                removeTyping('emergency');
+                const response = generateEmergencyResponse(message);
+                addMessage('doctor', response, 'emergency');
+            }, 1500);
+        }
+
+        function sendNutritionMessage() {
+            const input = document.getElementById('nutritionInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage('user', message, 'nutrition');
+            input.value = '';
+            showTyping('nutrition');
+
+            setTimeout(() => {
+                removeTyping('nutrition');
+                const response = generateNutritionResponse(message);
+                addMessage('doctor', response, 'nutrition');
+            }, 2000);
+        }
+
+        // Quick Actions
+        function quickConsultationAction(symptom) {
+            document.getElementById('consultationInput').value = `Patient presents with: ${symptom}`;
+            sendConsultationMessage();
+        }
+
+        function quickDiseaseAction(disease) {
+            document.getElementById('diseaseInput').value = `Tell me about ${disease}`;
+            sendDiseaseMessage();
+        }
+
+        function quickSymptomAction(symptom) {
+            document.getElementById('symptomInput').value = `I have ${symptom}`;
+            sendSymptomMessage();
+        }
+
+        function quickEmergencyAction(situation) {
+            document.getElementById('emergencyInput').value = situation;
+            sendEmergencyMessage();
+        }
+
+        function quickNutritionAction(topic) {
+            document.getElementById('nutritionInput').value = `I need advice on ${topic}`;
+            sendNutritionMessage();
+        }
+
+        // AI Response Generators
+        function generateConsultationResponse(input) {
+            const responses = [
+                `Based on the symptoms described, I recommend:\n\n📋 Assessment:\n- Conduct vital signs monitoring (BP, Temperature, Heart Rate)\n- Perform physical examination\n- Consider lab tests if indicated\n\n💊 Preliminary Management:\n- Rest and hydration\n- Symptomatic treatment\n- Follow-up in 3-5 days\n\n⚠️ Seek immediate care if: severe symptoms worsen, difficulty breathing, or chest pain.`,
+                `Clinical evaluation complete. The patient's presentation suggests possible conditions:\n\n🔍 Differential Diagnosis:\n1. Most likely condition (90% probability)\n2. Alternative condition (70% probability)\n3. Less likely but possible (40% probability)\n\n💊 Recommended Treatment:\n- First-line medication: specific dosage\n- Supportive care measures\n- Dietary modifications\n\n📅 Follow-up: Schedule appointment in 1 week`,
+                `Patient assessment complete. Important findings:\n\n✅ Positive indicators: normal vital signs\n⚠️ Concerning factors: specific symptoms\n\n💉 Prescription Plan:\n- Primary medication for main complaint\n- Secondary medication for symptom relief\n- Pain management if needed\n\n🏥 When to return: If symptoms persist beyond 5 days or worsen`
+            ];
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        function generateDiseaseResponse(input) {
+            const lowerInput = input.toLowerCase();
+            
+            if (lowerInput.includes('diabetes')) {
+                return `Diabetes Information:\n\n📌 Definition:\nDiabetes is a chronic condition where the body cannot properly regulate blood glucose levels.\n\n🔬 Types:\n• Type 1: Autoimmune, pancreas doesn't produce insulin\n• Type 2: Body can't use insulin effectively (most common)\n• Gestational: Occurs during pregnancy\n\n⚠️ Symptoms:\n• Excessive thirst\n• Frequent urination\n• Unexplained weight loss\n• Fatigue and blurred vision\n\n💊 Treatment:\n• Diet and exercise\n• Oral medications (Metformin, Sulfonylureas)\n• Insulin therapy\n• Blood sugar monitoring\n\n⚡ Complications:\n• Cardiovascular disease\n• Kidney damage\n• Neuropathy\n• Eye problems`;
+            } else if (lowerInput.includes('hypertension') || lowerInput.includes('high blood pressure')) {
+                return `Hypertension (High Blood Pressure) Information:\n\n📌 Definition:\nElevated blood pressure is a major risk factor for heart disease and stroke.\n\n📊 Classification:\n• Normal: < 120/80 mmHg\n• Elevated: 120-129/< 80 mmHg\n• Stage 1 Hypertension: 130-139/80-89 mmHg\n• Stage 2 Hypertension: ≥ 140/90 mmHg\n\n⚠️ Symptoms:\nOften called "silent killer" - usually no symptoms\n\n💊 Treatment:\n• Lifestyle changes: reduced salt, exercise, weight loss\n• Medications: ACE inhibitors, Beta-blockers, Diuretics\n• Regular monitoring\n\n🏥 Risk Factors:\n• Age, family history, obesity\n• Stress, sedentary lifestyle\n• Excessive alcohol/sodium intake`;
+            } else if (lowerInput.includes('covid') || lowerInput.includes('coronavirus')) {
+                return `COVID-19 Information:\n\n📌 Definition:\nCOVID-19 is a respiratory illness caused by the SARS-CoV-2 virus.\n\n🔬 Transmission:\n• Respiratory droplets\n• Airborne transmission in closed spaces\n• Surface contact (less common)\n\n⚠️ Symptoms (appear 2-14 days after exposure):\n• Fever or chills\n• Cough (usually dry)\n• Fatigue or body aches\n• Headache\n• Loss of taste or smell\n\n💊 Treatment:\n• Supportive care\n• Rest and fluids\n• Fever management\n• Oxygen therapy if needed\n\n💉 Prevention:\n• Vaccination (most effective)\n• Masks in high-risk settings\n• Hand hygiene\n• Social distancing when sick`;
+            } else if (lowerInput.includes('asthma')) {
+                return `Asthma Information:\n\n📌 Definition:\nAsthma is a chronic lung disease affecting the airways.\n\n🔬 Types:\n• Allergic asthma\n• Non-allergic asthma\n• Occupational asthma\n• Exercise-induced asthma\n\n⚠️ Symptoms:\n• Shortness of breath\n• Chest tightness\n• Wheezing\n• Coughing (especially at night)\n\n💊 Treatment:\n• Quick-relief inhalers (Albuterol)\n• Long-term control medications\n• Oral corticosteroids for acute attacks\n• Immunotherapy for allergies\n\n🚨 Emergency Signs:\n• Severe shortness of breath\n• Blue lips or face\n• Confusion\n• Peak flow < 50% of personal best`;
+            }
+            
+            return `Disease Information:\n\n📌 General Overview:\nThis is an important medical topic. Key aspects include:\n\n🔬 Understanding:\n• Definition and classification\n• Prevalence and risk factors\n• Pathophysiology\n\n⚠️ Recognition:\n• Common symptoms\n• Complications\n• Severity indicators\n\n💊 Management:\n• Treatment options\n• Lifestyle modifications\n• Monitoring requirements\n\n🏥 When to Seek Care:\n• Severe symptoms\n• Complications\n• Lack of response to treatment\n\nFor detailed information about specific conditions, please ask more specific questions.`;
+        }
+
+        function generateSymptomResponse(input) {
+            const lowerInput = input.toLowerCase();
+            
+            if (lowerInput.includes('fever')) {
+                return `Symptom Analysis: Fever\n\n🌡️ Assessment:\nFever (elevated body temperature) is a sign that your body is fighting an infection.\n\n⚠️ Possible Causes:\n• Viral infection (common cold, flu, COVID-19)\n• Bacterial infection (UTI, pneumonia, strep throat)\n• Inflammatory conditions\n• Medications\n\n💊 General Management:\n• Rest and hydration\n• Acetaminophen or Ibuprofen for fever reduction\n• Cool compresses\n• Light clothing\n\n🏥 See a doctor if:\n• Fever > 103°F (39.4°C)\n• Lasts more than 3 days\n• Accompanied by severe symptoms\n• In infants or elderly\n\n⚠️ Severe symptoms requiring ER:\n• Difficulty breathing\n• Confusion\n• Severe weakness`;
+            } else if (lowerInput.includes('headache')) {
+                return `Symptom Analysis: Headache\n\n🤕 Assessment:\nHeadaches are common and usually not serious, but can indicate various conditions.\n\n🔍 Types:\n• Tension headache (most common)\n• Migraine\n• Cluster headache\n• Sinus headache\n• Medication overuse headache\n\n⚠️ Triggers:\n• Stress\n• Poor sleep\n• Dehydration\n• Caffeine withdrawal\n• Eye strain\n• Hormonal changes\n\n💊 Relief:\n• Rest in quiet, dark room\n• Hydration\n• Over-the-counter pain relievers\n• Massage\n• Heat or cold therapy\n\n🏥 Seek immediate care if:\n• Sudden severe "thunderclap" headache\n• Headache after head injury\n• With fever, stiff neck, rash\n• With vision changes, weakness`;
+            } else if (lowerInput.includes('chest pain')) {
+                return `⚠️ URGENT SYMPTOM: Chest Pain\n\n🚨 CALL EMERGENCY (911) IMMEDIATELY IF:\n• Pressure, squeezing, or heaviness\n• Accompanied by shortness of breath\n• Radiating to arm, jaw, or back\n• Accompanied by sweating, nausea\n\n🔍 Possible Causes:\n• Heart-related (most serious)\n• Muscle strain\n• Anxiety/panic attack\n• Acid reflux\n• Lung issues\n• Shingles\n\n⚠️ Red Flags (GET HELP NOW):\n• Pressure + shortness of breath\n• History of heart disease\n• Risk factors + chest pain\n• Pain worse with activity\n\n💊 What NOT to do:\n• Don't wait to see if it passes\n• Don't self-diagnose\n• Don't delay seeking emergency care\n\n✅ Initial Action:\n1. CALL 911\n2. Chew aspirin if not allergic\n3. Sit down and rest\n4. Stay calm`;
+            }
+            
+            return `Symptom Analysis\n\n🔍 General Assessment:\nBased on your description, here's my analysis:\n\n⚠️ Possible Causes:\n• Most likely: Common condition related to your symptoms\n• Less likely: Alternative condition to consider\n• Rare but possible: Less common causes\n\n💊 Initial Management:\n• Rest and monitor symptoms\n• Stay hydrated\n• Over-the-counter remedies if appropriate\n• Avoid aggravating factors\n\n📊 When to Seek Medical Care:\n• Symptoms persist > 7 days\n• Symptoms worsen despite treatment\n• New or severe symptoms develop\n• High fever or difficulty breathing\n\n🏥 Prepare for Doctor Visit:\n• Track symptom timeline\n• Note triggers and patterns\n• List current medications\n• Document severity\n\nRemember: This is informational guidance. Persistent or severe symptoms require professional evaluation.`;
+        }
+
+        function generateEmergencyResponse(input) {
+            return `🚨 EMERGENCY GUIDANCE\n\n⚠️ IF THIS IS TRULY AN EMERGENCY:\nCALL 911 OR YOUR LOCAL EMERGENCY NUMBER IMMEDIATELY!\nDO NOT WAIT FOR ONLINE RESPONSES!\n\n📋 First Aid Principles:\n1. Ensure scene safety\n2. Call emergency services\n3. Perform CPR if needed\n4. Control bleeding\n5. Provide care until help arrives\n\n💪 General Emergency Response:\n• Stay calm\n• Keep person warm and comfortable\n• Don't move unnecessarily (spine injuries)\n• Keep airway clear\n• Monitor consciousness and breathing\n\n🏥 Emergency Room Essentials:\n• Bring ID and insurance\n• List all medications\n• Note timeline of events\n• Inform of allergies\n• Provide consent for treatment\n\n📞 Emergency Contacts:\n• Emergency: 911\n• Poison Control: 1-800-222-1222\n• Crisis Line: 988 (Suicide Prevention)\n\n⚠️ REMEMBER: Professional emergency services are trained for this. Seek immediate professional help!`;
+        }
+
+        function generateNutritionResponse(input) {
+            const lowerInput = input.toLowerCase();
+            
+            if (lowerInput.includes('weight loss') || lowerInput.includes('weight')) {
+                return `Nutrition Advice: Weight Loss\n\n🎯 Healthy Weight Loss Principles:\n• Moderate calorie deficit (500-750 cal/day)\n• Gradual loss (1-2 pounds per week)\n• Sustainable lifestyle changes\n\n🥗 Nutrition Tips:\n• Increase protein (lean meat, fish, eggs, legumes)\n• Add fiber (fruits, vegetables, whole grains)\n• Stay hydrated (8-10 glasses water daily)\n• Limit processed foods and sugar\n• Control portion sizes\n\n💪 Exercise:\n• 150 min moderate cardio/week\n• 2x strength training/week\n• Daily movement\n\n⚠️ Avoid:\n• Crash diets\n• Excessive calorie restriction\n• Sugary drinks and snacks\n• Late night eating\n\n📊 Tracking:\n• Monitor food intake\n• Track weight weekly\n• Take body measurements\n• Note energy levels`;
+            } else if (lowerInput.includes('diabetic') || lowerInput.includes('diabetes diet')) {
+                return `Nutrition Advice: Diabetic Diet\n\n🍽️ Core Principles:\n• Manage carbohydrate intake\n• Balance macronutrients\n• Consistent meal timing\n• Portion control\n\n✅ Recommended Foods:\n• Lean proteins: chicken, fish, tofu\n• Non-starchy vegetables: broccoli, spinach, peppers\n• Whole grains: oatmeal, brown rice, quinoa\n• Healthy fats: olive oil, nuts, avocado\n• Low glycemic fruits: berries, apples\n\n❌ Foods to Limit:\n• Refined carbohydrates\n• Sugary foods and drinks\n• High-sodium foods\n• Full-fat dairy\n• Fried foods\n\n📊 Carbohydrate Counting:\n• Know carbs per serving\n• Match insulin doses\n• Time meals appropriately\n• Monitor blood glucose\n\n💡 Tips:\n• Eat regular meals\n• Include fiber\n• Read food labels\n• Consult dietitian`;
+            }
+            
+            return `Nutrition & Lifestyle Advice\n\n🥗 General Healthy Eating:\n• Balanced diet with all food groups\n• Variety of colorful vegetables\n• Whole grains over refined\n• Lean proteins\n• Healthy fats (nuts, olive oil)\n\n📊 Nutrition Basics:\n• Calories: appropriate for goals\n• Protein: 0.8-1g per pound body weight\n• Carbs: 45-65% of calories\n• Fats: 20-35% of calories\n\n💪 Lifestyle Factors:\n• Exercise regularly (150 min/week)\n• Adequate sleep (7-9 hours)\n• Stress management\n• Limit alcohol\n• Don't smoke\n\n🍎 Daily Habits:\n• Eat breakfast\n• Stay hydrated\n• Limit sugar and salt\n• Eat mindfully\n• Plan meals ahead\n\n🏥 When to Consult Dietitian:\n• Medical conditions\n• Weight management needs\n• Allergies/intolerances\n• Athletic performance`;
+        }
+
+        // Chat UI Functions
+        function addMessage(role, content, panel) {
+            const messagesArea = document.getElementById(panel + 'Messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = role === 'doctor' ? '🤖' : role === 'disease' ? '🦠' : '👤';
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = content;
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentDiv);
+            messagesArea.appendChild(messageDiv);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+
+        function showTyping(panel) {
+            const messagesArea = document.getElementById(panel + 'Messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message doctor';
+            messageDiv.id = 'typing-' + panel;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = '🤖';
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'typing-indicator';
+            contentDiv.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentDiv);
+            messagesArea.appendChild(messageDiv);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+
+        function removeTyping(panel) {
+            const typing = document.getElementById('typing-' + panel);
+            if (typing) typing.remove();
+        }
+
+        // Update Analytics
+        function updateAnalytics() {
+            const totalMessages = Object.values(chatHistory).reduce((sum, arr) => sum + arr.length, 0);
+            document.getElementById('totalChats').textContent = Object.keys(chatHistory).length;
+            document.getElementById('totalMessages').textContent = totalMessages;
+        }
+    </script>
+</body>
+</html>
